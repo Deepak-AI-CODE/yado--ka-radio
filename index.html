@@ -347,7 +347,7 @@
   <div class="eyebrow">A Hosted Nostalgia Station</div>
   <h1>YAADON KA <span>RADIO</span></h1>
   <p class="tagline"><span class="hi">हर मौसम का अपना गाना</span> — pick a mood, and the station tunes itself: rainy afternoons, moving trains, the neighbourhood salon, dhaba stops, gully cricket, the cassette shop counter, and Doordarshan evenings.</p>
-  <button class="api-key-btn" id="apiKeyBtn">🔑 Connect YouTube (for real auto-play)</button>
+  <button class="api-key-btn" id="apiKeyBtn">🔑 Use your own YouTube key</button>
   <div class="proto-warning" id="protoWarning" style="display:none;margin-top:14px;">
     ⚠️ You're opening this file directly from your computer (file://). YouTube blocks playback and API requests from local files —
     <a href="#" id="protoHelpLink">host it first</a> (GitHub Pages / Netlify / any http server), then reload from that URL.
@@ -356,13 +356,13 @@
 
 <div class="modal-overlay" id="apiKeyModal">
   <div class="modal">
-    <h3>Connect YouTube</h3>
-    <p>To auto-search and play the real song from YouTube inside this page, paste a free <b>YouTube Data API v3</b> key. Get one in ~2 minutes from <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a> (enable "YouTube Data API v3" → Credentials → Create API Key). It's stored only in your browser.</p>
-    <p>⚠️ Two common gotchas: (1) this page must be <b>hosted</b> (GitHub Pages, Netlify, any https URL) — YouTube blocks both playback and this key on local <code>file://</code> pages. (2) If you add an HTTP referrer restriction to the key, the allowed referrer must exactly match the hosted domain, or every request gets rejected.</p>
-    <input type="text" id="apiKeyInput" placeholder="Paste your YouTube Data API key here">
+    <h3>Use your own YouTube key</h3>
+    <p>This page already plays with a shared key, so nothing is required to get started. That shared key's daily quota is split across everyone who opens this link, though — if playback stops working, it may be exhausted for the day. Paste your own free <b>YouTube Data API v3</b> key here to use your own quota instead. Get one in ~2 minutes from <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a> (enable "YouTube Data API v3" → Credentials → Create API Key). It's stored only in your browser.</p>
+    <p>⚠️ If you restrict your key by HTTP referrer, the allowed referrer must exactly match this page's hosted domain, or every request gets rejected.</p>
+    <input type="text" id="apiKeyInput" placeholder="Paste your own YouTube Data API key here">
     <div class="modal-actions">
       <button class="primary" id="saveApiKey">Save &amp; Play</button>
-      <button class="secondary" id="skipApiKey">Skip for now</button>
+      <button class="secondary" id="skipApiKey">Cancel</button>
     </div>
   </div>
 </div>
@@ -541,17 +541,27 @@ const skipApiKeyBtn= document.getElementById('skipApiKey');
    YOUTUBE DATA API KEY (stored only in this browser)
 --------------------------------------------------------- */
 const API_KEY_STORAGE = 'yaadon_yt_api_key';
-let YT_API_KEY = localStorage.getItem(API_KEY_STORAGE) || '';
+/* Default key baked into this page so a shared link works with no setup.
+   Anyone opening this page can technically read this key from the source —
+   restrict it by HTTP referrer to your hosted domain in Google Cloud Console,
+   and set a daily quota cap there so a spike can't run up usage or cost. */
+const DEFAULT_YT_API_KEY = 'AIzaSyASFzkdrnNr99cpLA3DYqfNrFDDYPvWpCw';
+let YT_API_KEY = localStorage.getItem(API_KEY_STORAGE) || DEFAULT_YT_API_KEY;
 
-function openApiKeyModal(){ apiKeyInput.value = YT_API_KEY; apiKeyModal.classList.add('show'); }
+function openApiKeyModal(){ apiKeyInput.value = (YT_API_KEY === DEFAULT_YT_API_KEY) ? '' : YT_API_KEY; apiKeyModal.classList.add('show'); }
 function closeApiKeyModal(){ apiKeyModal.classList.remove('show'); }
 
 apiKeyBtn.addEventListener('click', openApiKeyModal);
 skipApiKeyBtn.addEventListener('click', closeApiKeyModal);
 saveApiKeyBtn.addEventListener('click', ()=>{
-  YT_API_KEY = apiKeyInput.value.trim();
-  if(YT_API_KEY){ localStorage.setItem(API_KEY_STORAGE, YT_API_KEY); }
-  else{ localStorage.removeItem(API_KEY_STORAGE); }
+  const entered = apiKeyInput.value.trim();
+  if(entered){
+    YT_API_KEY = entered;
+    localStorage.setItem(API_KEY_STORAGE, entered);
+  } else {
+    YT_API_KEY = DEFAULT_YT_API_KEY;
+    localStorage.removeItem(API_KEY_STORAGE);
+  }
   closeApiKeyModal();
   loadSong(zoneIndex, songIndex, true);
 });
